@@ -1,0 +1,13 @@
+
+{
+  "id": "/dixa/",
+  "name": "TabungTarget",
+  "short_name": "TabungTarget",
+  "description": "Aplikasi untuk mengatur target dan progres tabungan barang impian.",
+  "start_url": "/dixa/",
+  "scope": "/dixa/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fb",
+  "theme_color": "#2563eb"
+}
