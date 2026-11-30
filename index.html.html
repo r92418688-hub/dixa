@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TabungTarget</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172033;font-family:Arial,sans-serif}.wrap{max-width:1050px;margin:auto;padding:26px 16px 50px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{font-size:25px;font-weight:800;color:#2563eb}.tag{font-size:13px;color:#64748b}
+.hero{background:linear-gradient(135deg,#2563eb,#648cff);color:white;padding:26px;border-radius:20px;margin-bottom:20px}.hero h1{margin:0 0 8px;font-size:27px}.hero p{margin:0;color:#e7efff;line-height:1.5}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}.card{background:white;padding:21px;border-radius:17px;box-shadow:0 8px 25px #1e293b0b}h2{font-size:18px;margin:0 0 15px}
+label{display:block;font-size:13px;color:#475569;margin:12px 0 6px}input{width:100%;padding:12px;border:1px solid #dbe2ee;border-radius:10px;font-size:15px;outline:none}input:focus{border-color:#3b82f6}
+button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}.primary{background:#2563eb;color:white}.primary:hover{background:#1d4ed8}.secondary{background:#eaf1ff;color:#1d4ed8}.danger{background:#fee2e2;color:#b91c1c;padding:8px 10px;font-size:12px}.full{width:100%;margin-top:15px}
+.targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}.target{border:1px solid #e5eaf2;border-radius:14px;padding:15px;cursor:pointer;transition:.15s}.target.active{border:2px solid #3b82f6;background:#f7faff}.target-top{display:flex;justify-content:space-between;gap:8px;align-items:start}.target h3{margin:0 0 5px;font-size:16px}.muted{font-size:12px;color:#64748b}.money{font-weight:800;font-size:15px;margin-top:12px}.progress{height:9px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin:10px 0 6px}.bar{height:100%;background:#22c55e;border-radius:20px;width:0}.detail{margin-top:18px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.stat{background:#f8fafc;padding:13px;border-radius:11px;min-width:0}.stat small{display:block;color:#64748b;margin-bottom:6px}.stat strong{font-size:14px;overflow-wrap:anywhere}.entry{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #edf0f5}.entry:last-child{border:0}.entry strong{display:block}.entry small{color:#64748b}.empty{padding:22px 8px;text-align:center;color:#94a3b8;font-size:13px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.actions button{font-size:12px;padding:8px 10px}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.topline h2{margin:0}.notice{font-size:12px;color:#64748b;line-height:1.5;margin-top:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.hero{padding:22px}.hero h1{font-size:23px}.stats{grid-template-columns:1fr}.tag{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand">TabungTarget</div><div class="tag">Banyak impian, satu langkah setiap hari.</div></header>
+<section class="hero"><h1>Wujudkan semua barang impianmu!</h1><p>Buat beberapa target tabungan sekaligus, catat uang yang kamu sisihkan, dan pantau progres setiap target.</p></section>
+<div class="layout">
+  <aside class="card">
+    <h2 id="formTitle">🎯 Tambah target baru</h2>
+    <label for="item">Nama barang</label><input id="item" placeholder="Contoh: HP, sepatu, laptop">
+    <label for="price">Harga target (Rp)</label><input id="price" type="number" min="1" placeholder="Contoh: 4000000">
+    <label for="initial">Tabungan awal (Rp)</label><input id="initial" type="number" min="0" value="0">
+    <button class="primary full" id="saveBtn" onclick="saveTarget()">Tambah Target</button>
+    <button class="secondary full" id="cancelBtn" onclick="cancelEdit()" style="display:none">Batal Edit</button>
+    <p class="notice">Setiap target memiliki saldo dan riwayat tabungan sendiri.</p>
+  </aside>
+  <main>
+    <section class="card">
+      <div class="topline"><h2>📦 Daftar target tabungan</h2><span class="muted" id="targetCount">0 target</span></div>
+      <div id="targets" class="targets"><div class="empty">Belum ada target. Tambahkan target pertamamu!</div></div>
+    </section>
+    <section class="card detail" id="detailCard">
+      <div class="topline"><h2>📊 Detail target</h2><span class="muted" id="detailName">Pilih target</span></div>
+      <div id="detailContent" class="empty">Pilih salah satu target untuk melihat progres dan menambah tabungan.</div>
+    </section>
+  </main>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
+const today=()=>new Date().toISOString().slice(0,10);
+let store=JSON.parse(localStorage.getItem('tabungTargetMulti')||'null');
+if(!store){
+  const old=JSON.parse(localStorage.getItem('tabungTarget')||'null');
+  store={targets:[]};
+  if(old&&old.item&&old.price){
+    store.targets.push({id:Date.now(),item:old.item,price:old.price,saved:old.saved||0,history:old.history||[]});
+  }
+}
+let selectedId=store.targets[0]?.id||null, editId=null;
+function persist(){localStorage.setItem('tabungTargetMulti',JSON.stringify(store));render();}
+function selected(){return store.targets.find(t=>t.id===selectedId)}
+function saveTarget(){
+  const item=$('item').value.trim(),price=Number($('price').value),initial=Number($('initial').value||0);
+  if(!item||price<=0||initial<0){alert('Isi nama barang dan harga target dengan benar.');return}
+  if(editId){
+    const t=store.targets.find(x=>x.id===editId);if(!t)return;
+    t.item=item;t.price=price;selectedId=t.id;
+    if(initial!==t.saved){const diff=initial-t.saved;t.saved=initial;t.history.unshift({amount:diff,date:today(),note:'Penyesuaian saldo'});}
+  }else{
+    const t={id:Date.now(),item,price,saved:initial,history:initial?[{amount:initial,date:today(),note:'Tabungan awal'}]:[]};
+    store.targets.unshift(t);selectedId=t.id;
+  }
+  clearForm();persist();
+}
+function editTarget(id){
+  const t=store.targets.find(x=>x.id===id);if(!t)return;
+  editId=id;$('item').value=t.item;$('price').value=t.price;$('initial').value=t.saved;
+  $('formTitle').textContent='✏️ Edit target';$('saveBtn').textContent='Simpan Perubahan';$('cancelBtn').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function clearForm(){editId=null;$('item').value='';$('price').value='';$('initial').value=0;$('formTitle').textContent='🎯 Tambah target baru';$('saveBtn').textContent='Tambah Target';$('cancelBtn').style.display='none'}
+function cancelEdit(){clearForm()}
+function chooseTarget(id){selectedId=id;render()}
+function addSaving(){
+  const t=selected(),amount=Number($('amount').value),date=$('date').value||today();
+  if(!t){alert('Pilih target terlebih dahulu.');return}
+  if(amount<=0){alert('Masukkan jumlah tabungan yang benar.');return}
+  t.saved+=amount;t.history.unshift({amount,date});persist();
+}
+function deleteEntry(index){
+  const t=selected();if(!t||!confirm('Hapus catatan tabungan ini?'))return;
+  t.saved=Math.max(0,t.saved-t.history[index].amount);t.history.splice(index,1);persist();
+}
+function deleteTarget(id){
+  const t=store.targets.find(x=>x.id===id);if(!t||!confirm('Hapus target "'+t.item+'" beserta riwayatnya?'))return;
+  store.targets=store.targets.filter(x=>x.id!==id);if(selectedId===id)selectedId=store.targets[0]?.id||null;
+  if(editId===id)clearForm();persist();
+}
+function render(){
+  $('targetCount').textContent=store.targets.length+' target';
+  $('targets').innerHTML=store.targets.length?store.targets.map(t=>{
+    const pct=t.price?Math.min(100,Math.round(t.saved/t.price*100)):0;
+    return `<div class="target ${t.id===selectedId?'active':''}" onclick="chooseTarget(${t.id})">
+      <div class="target-top"><div><h3>${escapeHtml(t.item)}</h3><div class="muted">${pct>=100?'🎉 Target tercapai':pct+'% terkumpul'}</div></div><span>🎯</span></div>
+      <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
+      <div class="money">${money(t.saved)} <span class="muted" style="font-weight:400">/ ${money(t.price)}</span></div>
+      <div class="actions"><button class="secondary" onclick="event.stopPropagation();editTarget(${t.id})">Edit</button><button class="danger" onclick="event.stopPropagation();deleteTarget(${t.id})">Hapus</button></div>
+    </div>`;
+  }).join(''):'<div class="empty">Belum ada target. Tambahkan target pertamamu!</div>';
+  const t=selected();
+  if(!t){$('detailName').textContent='Pilih target';$('detailContent').className='empty';$('detailContent').innerHTML='Pilih salah satu target untuk melihat progres dan menambah tabungan.';return}
+  const pct=t.price?Math.min(100,Math.round(t.saved/t.price*100)):0,remaining=Math.max(0,t.price-t.saved);
+  $('detailName').textContent=t.item;
+  $('detailContent').className='';
+  $('detailContent').innerHTML=`
+    <div style="font-size:23px;font-weight:800">${pct}%</div><div class="progress"><div class="bar" style="width:${pct}%"></div></div>
+    <div class="muted">${pct>=100?'Selamat! Target ini sudah tercapai.':'Kamu sudah mengumpulkan '+money(t.saved)+' dari '+money(t.price)+'.'}</div>
+    <div class="stats"><div class="stat"><small>Target</small><strong>${money(t.price)}</strong></div><div class="stat"><small>Terkumpul</small><strong>${money(t.saved)}</strong></div><div class="stat"><small>Kekurangan</small><strong>${money(remaining)}</strong></div></div>
+    <h2 style="margin-top:20px">💰 Tambah tabungan untuk ${escapeHtml(t.item)}</h2>
+    <label for="amount">Jumlah uang (Rp)</label><input id="amount" type="number" min="1" placeholder="Contoh: 20000">
+    <label for="date">Tanggal menabung</label><input id="date" type="date" value="${today()}">
+    <button class="primary full" onclick="addSaving()">Tambah Tabungan</button>
+    <h2 style="margin-top:22px">🧾 Riwayat menabung</h2>
+    ${t.history.length?t.history.map((h,i)=>`<div class="entry"><div><strong>${h.amount>=0?'+ ':''}${money(h.amount)}</strong><small>${h.date}${h.note?' • '+escapeHtml(h.note):''}</small></div><button class="danger" onclick="deleteEntry(${i})">Hapus</button></div>`).join(''):'<div class="empty">Belum ada riwayat tabungan untuk target ini.</div>'}`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+</script>
+</body>
+</html>
