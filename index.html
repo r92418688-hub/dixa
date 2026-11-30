@@ -124,5 +124,14 @@ function render(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 render();
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("TabungTarget siap digunakan"))
+      .catch(error => console.log("Service Worker gagal:", error));
+  });
+}
+</script>
 </body>
 </html>
